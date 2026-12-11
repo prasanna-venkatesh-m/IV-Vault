@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Interview Vault
 
-## Getting Started
+Personal technical interview preparation platform built with Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Supabase (PostgreSQL, Auth, Storage), and Model Context Protocol (MCP) for optional Claude integration.
 
-First, run the development server:
+## Current Phase
+
+**Phase 1 – Foundation** (layout, authentication, Supabase client/proxy configuration, and initial SQL schema migrations).
+
+## Prerequisites
+
+- Node.js 20.9+
+- A free [Supabase](https://supabase.com) project
+
+## Environment Setup
+
+1. Copy `.env.example` to `.env.local`:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+2. Fill in your Supabase project settings in `.env.local`:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (server-only, never exposed to client code)
+   - `MCP_AUTH_SECRET` (used in Phase 5 for MCP server authentication)
+
+## Database Migrations
+
+Run the SQL files in `supabase/migrations/` in order using the Supabase SQL Editor or Supabase CLI:
+
+1. `supabase/migrations/0001_initial_schema.sql` — tables, indexes, full-text search, `pg_trgm`, normalized unique constraints, and Row Level Security policies.
+2. `supabase/migrations/0002_seed_defaults.sql` — `seed_user_defaults` function and `on_auth_user_created` trigger for default categories, subcategories, and roles.
+3. `supabase/migrations/0003_storage_bucket.sql` — private `question-images` storage bucket and owner-scoped storage RLS policies.
+
+## Local Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Verification Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
