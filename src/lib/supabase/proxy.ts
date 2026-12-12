@@ -29,10 +29,16 @@ function isAuthPath(pathname: string): boolean {
   );
 }
 
+const AUTH_ENABLED = false;
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
+
+  if (!AUTH_ENABLED) {
+    return supabaseResponse;
+  }
 
   const env = getPublicSupabaseEnv();
   if (!env.configured) {

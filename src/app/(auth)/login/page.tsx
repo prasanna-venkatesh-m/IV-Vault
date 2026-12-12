@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/auth/redirect";
-import { getAuthContext } from "@/lib/auth/session";
+import { AUTH_ENABLED, getAuthContext } from "@/lib/auth/session";
 import { AuthForm } from "@/components/auth/auth-form";
 
 export const metadata: Metadata = {
@@ -14,6 +14,10 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const params = await searchParams;
+  if (!AUTH_ENABLED) {
+    redirect(safeNextPath(params.next));
+  }
+
   const auth = await getAuthContext();
 
   if (auth.configured && auth.user) {

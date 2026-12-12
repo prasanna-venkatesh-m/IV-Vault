@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/lib/auth/redirect.test.ts src/lib/validation/auth.test.ts"
+    "test": "tsx --test src/lib/auth/errors.test.ts src/lib/auth/redirect.test.ts src/lib/validation/auth.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -7,7 +7,7 @@ import {
   ShieldCheckIcon,
   SparklesIcon,
 } from "lucide-react";
-import { getAuthContext } from "@/lib/auth/session";
+import { AUTH_ENABLED, getAuthContext } from "@/lib/auth/session";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,10 @@ import {
 } from "@/components/ui/card";
 
 export default async function HomePage() {
+  if (!AUTH_ENABLED) {
+    redirect("/dashboard");
+  }
+
   const auth = await getAuthContext();
 
   if (auth.configured && auth.user) {

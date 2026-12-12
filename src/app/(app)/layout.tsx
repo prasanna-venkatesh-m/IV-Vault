@@ -9,7 +9,7 @@ export default async function AuthenticatedAppLayout({
   const { user } = await requireAuthenticatedUser("/dashboard");
 
   return (
-    <AppShell userEmail={user.email ?? "Signed in user"}>
+    <AppShell userEmail={user?.email ?? null}>
       {children}
     </AppShell>
   );

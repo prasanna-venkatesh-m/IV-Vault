@@ -30,7 +30,19 @@ export const metadata: Metadata = {
 
 export default async function DashboardPage() {
   const { user, supabase } = await requireAuthenticatedUser("/dashboard");
-  const stats = await getDashboardOverviewStats(supabase, user.id);
+  const stats =
+    user && supabase
+      ? await getDashboardOverviewStats(supabase, user.id)
+      : {
+          schemaReady: true,
+          totalQuestions: 0,
+          totalCategories: 0,
+          totalRoles: 0,
+          learnedQuestions: 0,
+          notStartedQuestions: 0,
+          pendingRevisionQuestions: 0,
+          criticalAndHighQuestions: 0,
+        };
 
   const learnedPercent =
     stats.totalQuestions > 0

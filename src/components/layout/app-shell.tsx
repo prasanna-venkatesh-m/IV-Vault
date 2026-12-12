@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/sheet";
 
 type AppShellProps = {
-  userEmail: string;
+  userEmail: string | null;
   children: React.ReactNode;
 };
 
@@ -87,7 +87,7 @@ export function AppShell({ userEmail, children }: AppShellProps) {
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const initials = getInitials(userEmail);
+  const initials = userEmail ? getInitials(userEmail) : "IV";
 
   function handleSignOut() {
     startTransition(async () => {
@@ -133,44 +133,54 @@ export function AppShell({ userEmail, children }: AppShellProps) {
 
         <div className="border-t border-sidebar-border p-3">
           <div className="flex items-center justify-between gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    className="h-auto flex-1 justify-start gap-2.5 px-2 py-1.5 text-left"
-                  />
-                }
-              >
-                <Avatar size="sm">
-                  <AvatarFallback>{initials}</AvatarFallback>
-                </Avatar>
-                <span className="truncate text-xs font-medium text-sidebar-foreground">
-                  {userEmail}
-                </span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" side="top" className="w-56">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="truncate">
+            {userEmail ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      className="h-auto flex-1 justify-start gap-2.5 px-2 py-1.5 text-left"
+                    />
+                  }
+                >
+                  <Avatar size="sm">
+                    <AvatarFallback>{initials}</AvatarFallback>
+                  </Avatar>
+                  <span className="truncate text-xs font-medium text-sidebar-foreground">
                     {userEmail}
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    render={<Link href="/settings" />}
-                  >
-                    <SettingsIcon className="size-4" />
-                    Settings
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => setSignOutConfirmOpen(true)}
-                  >
-                    <LogOutIcon className="size-4" />
-                    Sign out
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  </span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top" className="w-56">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="truncate">
+                      {userEmail}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      render={<Link href="/settings" />}
+                    >
+                      <SettingsIcon className="size-4" />
+                      Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => setSignOutConfirmOpen(true)}
+                    >
+                      <LogOutIcon className="size-4" />
+                      Sign out
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Link
+                href="/settings"
+                className="flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+              >
+                <SettingsIcon className="size-4 shrink-0" />
+                <span>Settings</span>
+              </Link>
+            )}
 
             <ThemeToggle />
           </div>
@@ -207,23 +217,25 @@ export function AppShell({ userEmail, children }: AppShellProps) {
                     onNavigate={() => setMobileOpen(false)}
                   />
                 </ScrollArea>
-                <div className="border-t border-border p-3">
-                  <div className="mb-2 truncate px-2 text-xs text-muted-foreground">
-                    {userEmail}
+                {userEmail ? (
+                  <div className="border-t border-border p-3">
+                    <div className="mb-2 truncate px-2 text-xs text-muted-foreground">
+                      {userEmail}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full justify-start gap-2"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        setSignOutConfirmOpen(true);
+                      }}
+                    >
+                      <LogOutIcon className="size-4" />
+                      Sign out
+                    </Button>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full justify-start gap-2"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      setSignOutConfirmOpen(true);
-                    }}
-                  >
-                    <LogOutIcon className="size-4" />
-                    Sign out
-                  </Button>
-                </div>
+                ) : null}
               </SheetContent>
             </Sheet>
             <Link

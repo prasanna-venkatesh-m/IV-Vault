@@ -6,7 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircleIcon, CheckCircle2Icon, Loader2Icon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { signInAction, signUpAction } from "@/lib/actions/auth";
+import {
+  resendConfirmationAction,
+  signInAction,
+  signUpAction,
+} from "@/lib/actions/auth";
 import {
   signInSchema,
   signUpSchema,
@@ -44,6 +48,7 @@ export function AuthForm({
   const [confirmationMessage, setConfirmationMessage] = useState<string | null>(
     null,
   );
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const isSignUp = mode === "signup";
@@ -68,12 +73,39 @@ export function AuthForm({
 
   function onLoginSubmit(values: SignInInput) {
     setServerError(null);
+    setConfirmationMessage(null);
+    setUnconfirmedEmail(null);
     startTransition(async () => {
       const result = await signInAction({ ...values, nextPath });
       if (result && !result.ok) {
         setServerError(result.error);
+        if (result.needsEmailConfirmation) {
+          setUnconfirmedEmail(values.email);
+        }
         toast.error(result.error);
       }
+    });
+  }
+
+  function handleResendConfirmation() {
+    const email = unconfirmedEmail ?? loginForm.getValues("email");
+    if (!email) return;
+
+    setServerError(null);
+    setConfirmationMessage(null);
+    startTransition(async () => {
+      const result = await resendConfirmationAction(email);
+      if (!result.ok) {
+        setServerError(result.error);
+        toast.error(result.error);
+        return;
+      }
+      setUnconfirmedEmail(null);
+      setConfirmationMessage(
+        result.message ??
+          "Confirmation email resent. Check your inbox and spam folder.",
+      );
+      toast.success("Confirmation email sent");
     });
   }
 
@@ -136,7 +168,21 @@ export function AuthForm({
             className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
           >
             <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
-            <span>{serverError}</span>
+            <div className="space-y-2">
+              <p>{serverError}</p>
+              {unconfirmedEmail ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={handleResendConfirmation}
+                  className="h-7 text-xs text-foreground"
+                >
+                  Resend confirmation email
+                </Button>
+              ) : null}
+            </div>
           </div>
         ) : null}
 
@@ -152,6 +198,7 @@ export function AuthForm({
 
         {isSignUp ? (
           <form
+            key="signup"
             onSubmit={signUpForm.handleSubmit(onSignUpSubmit)}
             className="space-y-4"
             noValidate
@@ -224,6 +271,7 @@ export function AuthForm({
           </form>
         ) : (
           <form
+            key="login"
             onSubmit={loginForm.handleSubmit(onLoginSubmit)}
             className="space-y-4"
             noValidate

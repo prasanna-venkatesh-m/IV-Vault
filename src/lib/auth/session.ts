@@ -1,10 +1,13 @@
 import "server-only";
 
-import type { User } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getPublicSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
+
+// Temporarily disabled while building core features; set to true to re-enable auth.
+export const AUTH_ENABLED = false;
 
 export type AuthContext =
   | { configured: false; user: null }
@@ -12,6 +15,10 @@ export type AuthContext =
 
 export async function getAuthContext(): Promise<AuthContext> {
   await connection();
+  if (!AUTH_ENABLED) {
+    return { configured: false, user: null };
+  }
+
   const env = getPublicSupabaseEnv();
   if (!env.configured) {
     return { configured: false, user: null };
@@ -26,10 +33,14 @@ export async function getAuthContext(): Promise<AuthContext> {
 }
 
 export async function requireAuthenticatedUser(nextPath = "/dashboard"): Promise<{
-  user: User;
-  supabase: Awaited<ReturnType<typeof createClient>>;
+  user: User | null;
+  supabase: SupabaseClient | null;
 }> {
   await connection();
+  if (!AUTH_ENABLED) {
+    return { user: null, supabase: null };
+  }
+
   const env = getPublicSupabaseEnv();
   if (!env.configured) {
     redirect("/login?setup=1");

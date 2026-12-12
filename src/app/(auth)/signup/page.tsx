@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getAuthContext } from "@/lib/auth/session";
+import { AUTH_ENABLED, getAuthContext } from "@/lib/auth/session";
 import { AuthForm } from "@/components/auth/auth-form";
 
 export const metadata: Metadata = {
@@ -8,6 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default async function SignUpPage() {
+  if (!AUTH_ENABLED) {
+    redirect("/dashboard");
+  }
+
   const auth = await getAuthContext();
 
   if (auth.configured && auth.user) {
