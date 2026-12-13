@@ -1,15 +1,29 @@
 import { z } from "zod";
 
+const emailField = z
+  .string()
+  .trim()
+  .pipe(z.email("Enter a valid email address.").max(254));
+
 export const emailPasswordSchema = z.object({
-  email: z.email("Enter a valid email address.").max(254),
+  email: emailField,
   password: z
     .string()
     .min(8, "Use at least 8 characters.")
     .max(72, "Use at most 72 characters."),
 });
 
-export const signInSchema = emailPasswordSchema.extend({
+export const signInSchema = z.object({
+  email: emailField,
+  password: z
+    .string()
+    .min(1, "Enter your password.")
+    .max(72, "Use at most 72 characters."),
   nextPath: z.string().optional(),
+});
+
+export const resendConfirmationSchema = z.object({
+  email: emailField,
 });
 
 export const signUpSchema = emailPasswordSchema

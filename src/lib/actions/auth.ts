@@ -2,10 +2,16 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  mapResendConfirmationError,
+  mapSignInError,
+  mapSignUpError,
+} from "@/lib/auth/errors";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { getPublicSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import {
+  resendConfirmationSchema,
   signInSchema,
   signUpSchema,
   type SignInInput,
@@ -21,6 +27,7 @@ export type AuthActionResult =
   | {
       ok: false;
       error: string;
+      needsEmailConfirmation?: boolean;
     };
 
 async function getRequestOrigin(): Promise<string> {
@@ -36,17 +43,25 @@ async function getRequestOrigin(): Promise<string> {
   return `${proto}://${host}`;
 }
 
+function unconfiguredEnvResult(): AuthActionResult | null {
+  if (getPublicSupabaseEnv().configured) return null;
+  return {
+    ok: false,
+    error:
+      "Supabase environment variables are not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+  };
+}
+
+async function getEmailRedirectTo(): Promise<string | undefined> {
+  const origin = await getRequestOrigin();
+  return origin ? `${origin}/auth/callback?next=/dashboard` : undefined;
+}
+
 export async function signInAction(
   input: SignInInput,
 ): Promise<AuthActionResult> {
-  const env = getPublicSupabaseEnv();
-  if (!env.configured) {
-    return {
-      ok: false,
-      error:
-        "Supabase environment variables are not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-    };
-  }
+  const envError = unconfiguredEnvResult();
+  if (envError) return envError;
 
   const parsed = signInSchema.safeParse(input);
   if (!parsed.success) {
@@ -64,9 +79,19 @@ export async function signInAction(
   });
 
   if (error) {
+    if (error.code !== "invalid_credentials") {
+      console.error("[auth] signInWithPassword failed:", {
+        name: error.name,
+        code: error.code,
+        status: error.status,
+        message: error.message,
+      });
+    }
+    const mapped = mapSignInError(error);
     return {
       ok: false,
-      error: "Invalid email or password.",
+      error: mapped.error,
+      needsEmailConfirmation: mapped.needsEmailConfirmation,
     };
   }
 
@@ -76,14 +101,8 @@ export async function signInAction(
 export async function signUpAction(
   input: SignUpInput,
 ): Promise<AuthActionResult> {
-  const env = getPublicSupabaseEnv();
-  if (!env.configured) {
-    return {
-      ok: false,
-      error:
-        "Supabase environment variables are not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-    };
-  }
+  const envError = unconfiguredEnvResult();
+  if (envError) return envError;
 
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) {
@@ -95,10 +114,7 @@ export async function signUpAction(
   }
 
   const supabase = await createClient();
-  const origin = await getRequestOrigin();
-  const emailRedirectTo = origin
-    ? `${origin}/auth/callback?next=/dashboard`
-    : undefined;
+  const emailRedirectTo = await getEmailRedirectTo();
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -107,15 +123,15 @@ export async function signUpAction(
   });
 
   if (error) {
-    if (error.message.toLowerCase().includes("already registered")) {
-      return {
-        ok: false,
-        error: "An account with this email already exists. Try signing in instead.",
-      };
-    }
+    console.error("[auth] signUp failed:", {
+      name: error.name,
+      code: error.code,
+      status: error.status,
+      message: error.message,
+    });
     return {
       ok: false,
-      error: "Unable to create account right now. Please try again.",
+      error: mapSignUpError(error),
     };
   }
 
@@ -128,6 +144,49 @@ export async function signUpAction(
     requiresEmailConfirmation: true,
     message:
       "Account created. Check your inbox for a confirmation link before signing in.",
+  };
+}
+
+export async function resendConfirmationAction(
+  email: string,
+): Promise<AuthActionResult> {
+  const envError = unconfiguredEnvResult();
+  if (envError) return envError;
+
+  const parsed = resendConfirmationSchema.safeParse({ email });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Enter a valid email address.",
+    };
+  }
+
+  const supabase = await createClient();
+  const emailRedirectTo = await getEmailRedirectTo();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data.email,
+    options: emailRedirectTo ? { emailRedirectTo } : undefined,
+  });
+
+  if (error) {
+    console.error("[auth] resend confirmation failed:", {
+      name: error.name,
+      code: error.code,
+      status: error.status,
+      message: error.message,
+    });
+    return {
+      ok: false,
+      error: mapResendConfirmationError(error),
+    };
+  }
+
+  return {
+    ok: true,
+    requiresEmailConfirmation: true,
+    message:
+      "Confirmation email resent. Check your inbox (and spam folder), then click the link to verify your account.",
   };
 }
 

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { emailPasswordSchema, signUpSchema } from "./auth";
+import {
+  emailPasswordSchema,
+  resendConfirmationSchema,
+  signInSchema,
+  signUpSchema,
+} from "./auth";
 
 describe("emailPasswordSchema", () => {
   it("accepts a normal email and password", () => {
@@ -45,6 +50,39 @@ describe("signUpSchema", () => {
     if (!parsed.success) {
       const fields = parsed.error.issues.map((issue) => issue.path[0]);
       assert.ok(fields.includes("confirmPassword"));
+    }
+  });
+});
+
+describe("signInSchema", () => {
+  it("trims email and allows legacy 6-character passwords", () => {
+    const parsed = signInSchema.safeParse({
+      email: "  person@example.com  ",
+      password: "secret",
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.email, "person@example.com");
+    }
+  });
+
+  it("rejects empty passwords", () => {
+    const parsed = signInSchema.safeParse({
+      email: "person@example.com",
+      password: "",
+    });
+    assert.equal(parsed.success, false);
+  });
+});
+
+describe("resendConfirmationSchema", () => {
+  it("trims valid emails", () => {
+    const parsed = resendConfirmationSchema.safeParse({
+      email: " person@example.com ",
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.email, "person@example.com");
     }
   });
 });
