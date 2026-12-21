@@ -8,6 +8,33 @@ import { createClient } from "@/lib/supabase/server";
 
 // Temporarily disabled while building core features; set to true to re-enable auth.
 export const AUTH_ENABLED = false;
+export const DEV_WORKSPACE_USER_ID = "00000000-0000-0000-0000-000000000001";
+
+export type WorkspaceContext = {
+  userId: string;
+  supabase: SupabaseClient | null;
+  configured: boolean;
+};
+
+export async function getWorkspaceContext(): Promise<WorkspaceContext> {
+  await connection();
+  const env = getPublicSupabaseEnv();
+  if (!env.configured) {
+    return { userId: DEV_WORKSPACE_USER_ID, supabase: null, configured: false };
+  }
+
+  if (!AUTH_ENABLED) {
+    const supabase = await createClient();
+    return { userId: DEV_WORKSPACE_USER_ID, supabase, configured: true };
+  }
+
+  const { user, supabase } = await requireAuthenticatedUser("/dashboard");
+  return {
+    userId: user?.id ?? DEV_WORKSPACE_USER_ID,
+    supabase,
+    configured: true,
+  };
+}
 
 export type AuthContext =
   | { configured: false; user: null }

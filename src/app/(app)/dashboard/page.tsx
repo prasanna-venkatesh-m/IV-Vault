@@ -10,7 +10,7 @@ import {
   LibraryIcon,
   TrendingUpIcon,
 } from "lucide-react";
-import { requireAuthenticatedUser } from "@/lib/auth/session";
+import { getWorkspaceContext } from "@/lib/auth/session";
 import { getDashboardOverviewStats } from "@/lib/services/dashboard";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
@@ -29,10 +29,10 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardPage() {
-  const { user, supabase } = await requireAuthenticatedUser("/dashboard");
+  const { userId, supabase, configured } = await getWorkspaceContext();
   const stats =
-    user && supabase
-      ? await getDashboardOverviewStats(supabase, user.id)
+    configured && supabase
+      ? await getDashboardOverviewStats(supabase, userId)
       : {
           schemaReady: true,
           totalQuestions: 0,
@@ -142,14 +142,13 @@ export default async function DashboardPage() {
             <EmptyState
               icon={LibraryIcon}
               title="Your vault has no questions yet"
-              description="Phase 1 foundation and database schema are ready. Question CRUD, categories management, search, and duplicate detection will be wired in Phases 2 and 3."
+              description="Add your first technical interview question with structured answers, code examples, and duplicate detection."
               action={
                 <Button
-                  variant="outline"
                   nativeButton={false}
-                  render={<Link href="/settings" />}
+                  render={<Link href="/questions/new" />}
                 >
-                  Check workspace settings
+                  Create your first question
                 </Button>
               }
             />
