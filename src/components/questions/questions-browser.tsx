@@ -174,10 +174,22 @@ export function QuestionsBrowser({
   }
 
   if (!data.schemaReady) {
+    const isNetworkError =
+      /fetch failed|enotfound|econnrefused|etimedout|network/i.test(
+        data.schemaError ?? "",
+      );
     return (
       <ErrorState
-        title="Database migrations pending"
-        description={`Your Supabase project is connected, but the Phase 2 & 3 SQL migration is not applied yet (${data.schemaError ?? "missing RPC or tables"}). Run supabase/migrations/0001 through 0004 in order and refresh.`}
+        title={
+          isNetworkError
+            ? "Unable to reach Supabase"
+            : "Database migrations pending"
+        }
+        description={
+          isNetworkError
+            ? `Could not connect to your Supabase project (${data.schemaError ?? "network error"}). Check your internet/DNS connection and verify NEXT_PUBLIC_SUPABASE_URL in .env (and ensure the Supabase project is active, not paused).`
+            : `Your Supabase project is connected, but the Phase 2 & 3 SQL migration is not applied yet (${data.schemaError ?? "missing RPC or tables"}). Run supabase/migrations/0001 through 0004 in order and refresh.`
+        }
       />
     );
   }

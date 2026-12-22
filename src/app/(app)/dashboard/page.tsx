@@ -109,8 +109,20 @@ export default async function DashboardPage() {
 
       {!stats.schemaReady ? (
         <ErrorState
-          title="Database migrations pending"
-          description="Your Supabase project is connected, but the Interview Vault tables are not available yet. Run the SQL migrations in supabase/migrations/ in order (0001, 0002, 0003) and refresh this page."
+          title={
+            /fetch failed|enotfound|econnrefused|etimedout|network/i.test(
+              stats.schemaError ?? "",
+            )
+              ? "Unable to reach Supabase"
+              : "Database migrations pending"
+          }
+          description={
+            /fetch failed|enotfound|econnrefused|etimedout|network/i.test(
+              stats.schemaError ?? "",
+            )
+              ? `Could not connect to your Supabase project (${stats.schemaError ?? "network error"}). Check your internet/DNS connection and verify NEXT_PUBLIC_SUPABASE_URL in .env.`
+              : "Your Supabase project is connected, but the Interview Vault tables are not available yet. Run the SQL migrations in supabase/migrations/ in order (0001, 0002, 0003, 0004) and refresh this page."
+          }
         />
       ) : (
         <>
