@@ -23,10 +23,14 @@ export const subcategoryInputSchema = categoryInputSchema.extend({
   categoryId: z.string().uuid("Select a valid parent category."),
 });
 
+export const roleInputSchema = categoryInputSchema;
+
 export type CategoryFormInput = z.input<typeof categoryInputSchema>;
 export type CategoryFormValues = z.output<typeof categoryInputSchema>;
 export type SubcategoryFormInput = z.input<typeof subcategoryInputSchema>;
 export type SubcategoryFormValues = z.output<typeof subcategoryInputSchema>;
+export type RoleFormInput = z.input<typeof roleInputSchema>;
+export type RoleFormValues = z.output<typeof roleInputSchema>;
 
 export function slugifyTaxonomyName(name: string): string {
   const slug = name
