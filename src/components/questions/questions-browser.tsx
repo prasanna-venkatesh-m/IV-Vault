@@ -7,8 +7,10 @@ import {
   ArchiveIcon,
   ArchiveRestoreIcon,
   BookmarkIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ChevronUpIcon,
   CopyPlusIcon,
   Edit3Icon,
   LibraryIcon,
@@ -47,6 +49,7 @@ import {
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
+import { MarkdownContent } from "@/components/shared/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,9 +84,22 @@ export function QuestionsBrowser({
 
   const [isPending, startTransition] = useTransition();
   const [searchDraft, setSearchDraft] = useState(filters.search);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [deleteTarget, setDeleteTarget] = useState<QuestionListItem | null>(
     null,
   );
+
+  function toggleExpanded(id: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
 
   const filteredSubcategories = useMemo(() => {
     if (!filters.categoryId) return taxonomy.subcategories;
@@ -449,6 +465,13 @@ export function QuestionsBrowser({
         <div className="grid gap-4">
           {data.items.map((item) => {
             const isArchived = Boolean(item.archived_at);
+            const isExpanded = expandedIds.has(item.id);
+            const hasExpandableDetails = Boolean(
+              item.short_answer ||
+                item.definition ||
+                item.detailed_explanation ||
+                item.practical_example,
+            );
             return (
               <Card
                 key={item.id}
@@ -484,6 +507,29 @@ export function QuestionsBrowser({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1">
+                      {hasExpandableDetails ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mr-1 h-8 gap-1 px-2.5 text-xs"
+                          onClick={() => toggleExpanded(item.id)}
+                          aria-expanded={isExpanded}
+                        >
+                          {isExpanded ? (
+                            <>
+                              Show less
+                              <ChevronUpIcon className="size-3.5" />
+                            </>
+                          ) : (
+                            <>
+                              Show more
+                              <ChevronDownIcon className="size-3.5" />
+                            </>
+                          )}
+                        </Button>
+                      ) : null}
+
                       <Button
                         variant="ghost"
                         size="icon"
@@ -554,13 +600,72 @@ export function QuestionsBrowser({
                 </CardHeader>
 
                 {(item.short_answer ||
+                  isExpanded ||
                   item.roles.length > 0 ||
                   item.tags.length > 0) && (
-                  <CardContent className="space-y-2.5 pt-0">
-                    {item.short_answer ? (
+                  <CardContent className="space-y-3 pt-0">
+                    {!isExpanded && item.short_answer ? (
                       <p className="line-clamp-2 text-sm text-muted-foreground">
                         {item.short_answer}
                       </p>
+                    ) : null}
+
+                    {isExpanded ? (
+                      <div className="space-y-4 rounded-lg border border-border/70 bg-muted/25 p-4">
+                        <div className="space-y-1">
+                          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            Short Answer
+                          </h3>
+                          {item.short_answer ? (
+                            <p className="text-sm leading-relaxed text-foreground">
+                              {item.short_answer}
+                            </p>
+                          ) : (
+                            <p className="text-xs italic text-muted-foreground">
+                              No short answer added yet.
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="space-y-1">
+                          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            Definition
+                          </h3>
+                          {item.definition ? (
+                            <MarkdownContent content={item.definition} />
+                          ) : (
+                            <p className="text-xs italic text-muted-foreground">
+                              No definition added yet.
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="space-y-1">
+                          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            Detailed Explanation
+                          </h3>
+                          {item.detailed_explanation ? (
+                            <MarkdownContent content={item.detailed_explanation} />
+                          ) : (
+                            <p className="text-xs italic text-muted-foreground">
+                              No detailed explanation added yet.
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="space-y-1">
+                          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            Practical Example
+                          </h3>
+                          {item.practical_example ? (
+                            <MarkdownContent content={item.practical_example} />
+                          ) : (
+                            <p className="text-xs italic text-muted-foreground">
+                              No practical example added yet.
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     ) : null}
 
                     <div className="flex flex-wrap items-center gap-1.5">

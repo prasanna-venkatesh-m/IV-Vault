@@ -56,6 +56,9 @@ export type QuestionListItem = {
   id: string;
   title: string;
   short_answer: string;
+  definition: string;
+  detailed_explanation: string;
+  practical_example: string;
   category: TaxonomyCategory | null;
   subcategory: TaxonomySubcategory | null;
   roles: TaxonomyRole[];
@@ -240,7 +243,7 @@ export async function searchQuestions(
   }
 
   const questionIds = rows.map((r) => r.id);
-  const [taxonomy, qrRes, qtRes] = await Promise.all([
+  const [taxonomy, qrRes, qtRes, detailRes] = await Promise.all([
     getTaxonomyOptions(supabase, userId),
     supabase
       .from("question_roles")
@@ -252,7 +255,21 @@ export async function searchQuestions(
       .select("question_id, tag_id")
       .eq("user_id", userId)
       .in("question_id", questionIds),
+    supabase
+      .from("questions")
+      .select("id, definition, detailed_explanation, practical_example")
+      .eq("user_id", userId)
+      .in("id", questionIds),
   ]);
+
+  const detailById = new Map(
+    ((detailRes.data ?? []) as {
+      id: string;
+      definition: string | null;
+      detailed_explanation: string | null;
+      practical_example: string | null;
+    }[]).map((d) => [d.id, d]),
+  );
 
   const categoryMap = new Map(taxonomy.categories.map((c) => [c.id, c]));
   const subcategoryMap = new Map(taxonomy.subcategories.map((s) => [s.id, s]));
@@ -277,11 +294,16 @@ export async function searchQuestions(
     tagsByQuestion.set(row.question_id, list);
   }
 
-  const items: QuestionListItem[] = rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    short_answer: row.short_answer,
-    category: row.category_id ? (categoryMap.get(row.category_id) ?? null) : null,
+  const items: QuestionListItem[] = rows.map((row) => {
+    const details = detailById.get(row.id);
+    return {
+      id: row.id,
+      title: row.title,
+      short_answer: row.short_answer,
+      definition: details?.definition ?? "",
+      detailed_explanation: details?.detailed_explanation ?? "",
+      practical_example: details?.practical_example ?? "",
+      category: row.category_id ? (categoryMap.get(row.category_id) ?? null) : null,
     subcategory: row.subcategory_id
       ? (subcategoryMap.get(row.subcategory_id) ?? null)
       : null,
@@ -297,7 +319,8 @@ export async function searchQuestions(
     created_at: row.created_at,
     updated_at: row.updated_at,
     is_bookmarked: Boolean(row.is_bookmarked),
-  }));
+  };
+  });
 
   return {
     schemaReady: true,
