@@ -8,6 +8,8 @@ export type ServerSupabaseEnv = {
   adminConfigured: boolean;
 };
 
+export const MCP_OWNER_USER_ID = "00000000-0000-0000-0000-000000000001";
+
 export function getServerSupabaseEnv(): ServerSupabaseEnv {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
@@ -35,18 +37,15 @@ export function getServerSupabaseEnv(): ServerSupabaseEnv {
 
 export function getMcpServerEnv(): {
   authSecret: string;
-  ownerUserId: string;
   configured: boolean;
 } {
   const authSecret = process.env.MCP_AUTH_SECRET?.trim() ?? "";
-  const ownerUserId = process.env.MCP_OWNER_USER_ID?.trim() ?? "";
 
   const configured =
     authSecret.length >= 16 && !authSecret.includes("generate-a-long-random");
 
   return {
     authSecret,
-    ownerUserId,
     configured,
   };
 }
