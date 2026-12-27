@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 
 function corsHeaders(): Headers {
   const headers = new Headers({
-    "Access-Control-Allow-Headers": "authorization, content-type, accept, mcp-session-id",
+    "Access-Control-Allow-Headers": "api-key, content-type, accept, mcp-session-id",
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   });
   headers.set("Access-Control-Allow-Origin", "*");
@@ -22,12 +22,11 @@ function corsHeaders(): Headers {
 
 function unauthorized(): Response {
   const headers = corsHeaders();
-  headers.set("WWW-Authenticate", "Bearer");
   headers.set("Content-Type", "application/json");
   return new Response(
     JSON.stringify({
       error: "unauthorized",
-      error_description: "A valid MCP bearer key is required.",
+      error_description: "A valid MCP API key is required.",
     }),
     { status: 401, headers },
   );
@@ -37,9 +36,7 @@ function authenticate(request: Request): boolean {
   const mcpEnv = getMcpServerEnv();
   if (!mcpEnv.configured) return false;
 
-  const authorization = request.headers.get("authorization");
-  const match = authorization?.match(/^Bearer\s+(.+)$/i);
-  const token = match?.[1]?.trim();
+  const token = request.headers.get("api-key")?.trim();
   if (!token) return false;
 
   const expected = Buffer.from(mcpEnv.authSecret);
