@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireAuthenticatedUser } from "@/lib/auth/session";
-import { getMcpServerEnv, getServerSupabaseEnv } from "@/lib/env.server";
+import { getServerSupabaseEnv } from "@/lib/env.server";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +19,6 @@ export const metadata: Metadata = {
 export default async function SettingsPage() {
   const { user } = await requireAuthenticatedUser("/settings");
   const supabaseEnv = getServerSupabaseEnv();
-  const mcpEnv = getMcpServerEnv();
 
   return (
     <div className="space-y-6">
@@ -96,10 +95,8 @@ export default async function SettingsPage() {
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">MCP Auth Secret</span>
-              <Badge variant={mcpEnv.configured ? "default" : "outline"}>
-                {mcpEnv.configured ? "Configured" : "Pending Phase 5"}
-              </Badge>
+              <span className="text-muted-foreground">MCP Authentication</span>
+              <Badge variant="outline">Removed</Badge>
             </div>
           </CardContent>
         </Card>

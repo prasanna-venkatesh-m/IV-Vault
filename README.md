@@ -22,10 +22,6 @@ Personal technical interview preparation platform built with Next.js (App Router
 2. Fill in your Supabase project settings in `.env.local`:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `MCP_AUTH_SECRET` (server-only static API key)
-
-   Generate `MCP_AUTH_SECRET` with at least 16 random characters. Never put it
-   in a `NEXT_PUBLIC_*` variable or expose it to browser code.
 
 ## Database Migrations
 
@@ -55,24 +51,12 @@ npm run build
 
 ## MCP Server
 
-The Streamable HTTP MCP endpoint is available at `/api/mcp`. It requires:
-
-```text
-api-key: <MCP_AUTH_SECRET>
-```
-
-The configured static API key is checked on every MCP GET, POST, and DELETE request.
-Supabase user access tokens and bearer authorization are not accepted or required.
+The Streamable HTTP MCP endpoint is available at `/api/mcp` and does not require
+MCP API-key authentication.
 
 Database operations use the fixed server-side Interview Vault development owner
 account. MCP arguments cannot select an arbitrary user. The Supabase anon key
 is used with the existing owner-scoped RLS policies; no service-role key is used.
 
 For MCP Inspector, select Streamable HTTP and use `http://localhost:3000/api/mcp`
-(or the deployed `/api/mcp` URL). In Inspector's connection settings, configure:
-
-```text
-api-key: <the exact MCP_AUTH_SECRET value>
-```
-
-Missing headers, missing API-key values, and incorrect keys receive HTTP 401.
+(or the deployed `/api/mcp` URL). No API key is required.

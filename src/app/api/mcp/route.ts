@@ -3,46 +3,32 @@ import {
   type SupabaseClient,
 } from "@supabase/supabase-js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { timingSafeEqual } from "node:crypto";
 
 import { createMcpServer } from "@/lib/mcp/server";
 import { getPublicSupabaseEnv } from "@/lib/env";
-import { getMcpServerEnv, MCP_OWNER_USER_ID } from "@/lib/env.server";
+import { MCP_OWNER_USER_ID } from "@/lib/env.server";
 
 export const runtime = "nodejs";
 
 function corsHeaders(): Headers {
   const headers = new Headers({
-    "Access-Control-Allow-Headers": "api-key, content-type, accept, mcp-session-id",
+    "Access-Control-Allow-Headers": "content-type, accept, mcp-session-id",
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   });
   headers.set("Access-Control-Allow-Origin", "*");
   return headers;
 }
 
-function unauthorized(): Response {
+function unavailable(): Response {
   const headers = corsHeaders();
   headers.set("Content-Type", "application/json");
   return new Response(
     JSON.stringify({
-      error: "unauthorized",
-      error_description: "A valid MCP API key is required.",
+      error: "server_unavailable",
+      error_description: "Supabase is not configured.",
     }),
-    { status: 401, headers },
+    { status: 503, headers },
   );
-}
-
-function authenticate(request: Request): boolean {
-  const mcpEnv = getMcpServerEnv();
-  if (!mcpEnv.configured) return false;
-
-  const token = request.headers.get("api-key")?.trim();
-  if (!token) return false;
-
-  const expected = Buffer.from(mcpEnv.authSecret);
-  const supplied = Buffer.from(token);
-  if (expected.length !== supplied.length) return false;
-  return timingSafeEqual(expected, supplied);
 }
 
 function databaseContext(): { supabase: SupabaseClient; userId: string } | null {
@@ -64,9 +50,8 @@ async function handle(request: Request): Promise<Response> {
     return new Response(null, { status: 204, headers: corsHeaders() });
   }
 
-  if (!authenticate(request)) return unauthorized();
   const database = databaseContext();
-  if (!database) return unauthorized();
+  if (!database) return unavailable();
 
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

@@ -34,18 +34,3 @@ export function getServerSupabaseEnv(): ServerSupabaseEnv {
     adminConfigured,
   };
 }
-
-export function getMcpServerEnv(): {
-  authSecret: string;
-  configured: boolean;
-} {
-  const authSecret = process.env.MCP_AUTH_SECRET?.trim() ?? "";
-
-  const configured =
-    authSecret.length >= 16 && !authSecret.includes("generate-a-long-random");
-
-  return {
-    authSecret,
-    configured,
-  };
-}
