@@ -666,6 +666,7 @@ export function PracticeMode({ taxonomy }: PracticeModeProps) {
   if (phase === "session") {
     return (
       <QuestionCard
+        key={currentIndex}
         question={questions[currentIndex]}
         index={currentIndex}
         total={questions.length}
