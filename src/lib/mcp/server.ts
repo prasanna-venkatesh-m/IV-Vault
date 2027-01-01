@@ -41,7 +41,11 @@ const questionInput = {
   codeLanguage: z.string().trim().max(50).nullable().optional(),
   categoryId: optionalUuid,
   subcategoryId: optionalUuid,
-  roleIds: z.array(z.string().uuid()).max(20).optional().default([]),
+  roleIds: z
+    .array(z.string().uuid())
+    .min(1, "At least 1 role is required.")
+    .max(10, "A question can have at most 10 roles.")
+    .describe("Mandatory list of 1 to 10 role UUIDs from get_roles."),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).optional().default([]),
   priority: z.enum(["critical", "high", "medium", "low"]).optional().default("medium"),
   difficulty: z.enum(["beginner", "intermediate", "advanced"]).optional().default("intermediate"),
