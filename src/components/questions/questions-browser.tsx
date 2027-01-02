@@ -25,6 +25,7 @@ import {
   deleteQuestionAction,
   duplicateQuestionAction,
   toggleBookmarkAction,
+  updateLearningStatusAction,
 } from "@/lib/actions/questions";
 import type {
   QuestionListItem,
@@ -36,13 +37,13 @@ import {
   LEARNING_STATUSES,
   QUESTION_DIFFICULTIES,
   QUESTION_PRIORITIES,
+  type LearningStatus,
   type QuestionFilterValues,
 } from "@/lib/validation/question";
 import {
   DIFFICULTY_LABELS,
   DifficultyBadge,
   LEARNING_STATUS_LABELS,
-  LearningStatusBadge,
   PRIORITY_LABELS,
   PriorityBadge,
 } from "@/components/questions/question-badges";
@@ -145,6 +146,23 @@ export function QuestionsBrowser({
         return;
       }
       toast.success(res.bookmarked ? "Bookmarked" : "Bookmark removed");
+      router.refresh();
+    });
+  }
+
+  function handleLearningStatusChange(
+    item: QuestionListItem,
+    learningStatus: LearningStatus,
+  ) {
+    if (item.learning_status === learningStatus) return;
+
+    startTransition(async () => {
+      const res = await updateLearningStatusAction(item.id, learningStatus);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(`Status updated to ${LEARNING_STATUS_LABELS[learningStatus]}`);
       router.refresh();
     });
   }
@@ -486,7 +504,32 @@ export function QuestionsBrowser({
                         ) : null}
                         <PriorityBadge priority={item.priority} />
                         <DifficultyBadge difficulty={item.difficulty} />
-                        <LearningStatusBadge status={item.learning_status} />
+                        <div
+                          role="group"
+                          aria-label={`Learning status for ${item.title}`}
+                          className="inline-flex overflow-hidden rounded-md border border-border bg-background"
+                        >
+                          {LEARNING_STATUSES.map((status) => (
+                            <Button
+                              key={status}
+                              type="button"
+                              size="xs"
+                              variant={
+                                item.learning_status === status
+                                  ? "default"
+                                  : "ghost"
+                              }
+                              disabled={isPending}
+                              aria-pressed={item.learning_status === status}
+                              onClick={() =>
+                                handleLearningStatusChange(item, status)
+                              }
+                              className="h-6 rounded-none px-2 text-xs"
+                            >
+                              {LEARNING_STATUS_LABELS[status]}
+                            </Button>
+                          ))}
+                        </div>
                         {item.category ? (
                           <Badge variant="secondary">
                             {item.category.name}
